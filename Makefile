@@ -85,7 +85,7 @@ xpkg.release.publish.ghcr.io/rossigee.provider-libvirt:
 	@$(OK) Pushed package ghcr.io/rossigee/provider-libvirt:$(VERSION)
 
 # Setup Package Metadata
-CROSSPLANE_VERSION = 2.3.2
+CROSSPLANE_VERSION = 2.5.0
 -include build/makelib/local.xpkg.mk
 -include build/makelib/controlplane.mk
 
