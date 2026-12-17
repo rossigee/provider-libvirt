@@ -352,7 +352,29 @@ func (c *external) Delete(ctx context.Context, mg resource.Managed) (managed.Ext
 		return managed.ExternalDelete{}, errors.Wrap(err, "cannot find volume")
 	}
 
+	// Attempt to delete the volume
+	// Note: If the volume is currently in use by a defined domain (even if shut off),
+	// libvirt will refuse to delete it. This is a known limitation - the domain must
+	// be undefined first to release the volume reference.
 	if err := c.client.StorageVolDelete(vol, 0); err != nil {
+		// Check if this is an "in use" error
+		errStr := err.Error()
+		if strings.Contains(errStr, "in use") || strings.Contains(errStr, "device or resource busy") {
+			c.log.Info("Volume is currently in use by a domain and cannot be deleted. "+
+				"The domain must be undefined first. This is expected during VM deletion "+
+				"and will resolve once the Domain CR is processed.",
+				"volume", cr.Spec.ForProvider.Name,
+				"pool", cr.Spec.ForProvider.Pool,
+				"error", errStr)
+			
+			// Return a retriable error so Crossplane will retry this deletion
+			return managed.ExternalDelete{}, &clients.RetriableError{
+				Err:       errors.Wrap(err, "volume in use - waiting for domain to be undefined"),
+				Backoff:   30 * time.Second,
+				Retriable: true,
+			}
+		}
+		
 		return managed.ExternalDelete{}, errors.Wrap(err, "cannot delete volume")
 	}
 

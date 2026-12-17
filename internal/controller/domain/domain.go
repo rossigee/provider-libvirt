@@ -587,18 +587,23 @@ func (c *external) Delete(ctx context.Context, mg resource.Managed) (managed.Ext
 		return managed.ExternalDelete{}, err
 	}
 
+	c.logger.Info("Deleting domain", "name", cr.Spec.ForProvider.Name, "state", formatDomainState(state))
+
 	// Stop domain if running
 	if state == libvirt.DOMAIN_RUNNING {
+		c.logger.Info("Destroying running domain", "name", cr.Spec.ForProvider.Name)
 		if err := c.client.DomainDestroy(domain); err != nil {
 			return managed.ExternalDelete{}, errors.Wrap(err, "cannot destroy domain")
 		}
 	}
 
-	// Undefine domain
+	// Undefine domain - this releases all references to volumes and other resources
+	c.logger.Info("Undefining domain", "name", cr.Spec.ForProvider.Name)
 	if err := c.client.DomainUndefine(domain); err != nil {
 		return managed.ExternalDelete{}, errors.Wrap(err, "cannot undefine domain")
 	}
 
+	c.logger.Info("Successfully deleted domain", "name", cr.Spec.ForProvider.Name)
 	return managed.ExternalDelete{}, nil
 }
 
