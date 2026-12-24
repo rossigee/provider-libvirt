@@ -45,3 +45,19 @@ func TestSetConditionReportsRealChange(t *testing.T) {
 		t.Errorf("Reason = %q, want ConnectionError", got)
 	}
 }
+
+func TestRedactURI(t *testing.T) {
+	tests := []struct {
+		in, want string
+	}{
+		{in: "qemu+tcp://192.0.2.10/system", want: "qemu+tcp://192.0.2.10/system"},
+		{in: "qemu+ssh://root@hypervisor/system", want: "qemu+ssh://redacted@hypervisor/system"},
+		{in: "qemu+ssh://root:s3cret@hypervisor/system", want: "qemu+ssh://redacted@hypervisor/system"},
+		{in: "qemu:///system", want: "qemu:///system"},
+	}
+	for _, tt := range tests {
+		if got := redactURI(tt.in); got != tt.want {
+			t.Errorf("redactURI(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}

@@ -8,12 +8,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"time"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 	xpv1 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	"github.com/pkg/errors"
-
-	"time"
 
 	"github.com/rossigee/provider-libvirt/apis/v1beta1"
 	"github.com/rossigee/provider-libvirt/internal/clients"
@@ -104,17 +104,18 @@ func (r *reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	// opening/closing full libvirt connections at that frequency was the
 	// primary driver of a slow memory leak that OOMed the provider every
 	// few hours.
+	safeURI := redactURI(uri)
 	if _, err := clients.AcquireConnection(uri); err != nil {
-		log.Error(err, "cannot connect to libvirt", "uri", uri)
-		if err := r.updateReadyCondition(ctx, req.NamespacedName, corev1.ConditionFalse, "ConnectionError", fmt.Sprintf("cannot connect to %s: %v", uri, err)); err != nil {
+		log.Error(err, "cannot connect to libvirt", "uri", safeURI)
+		if err := r.updateReadyCondition(ctx, req.NamespacedName, corev1.ConditionFalse, "ConnectionError", fmt.Sprintf("cannot connect to %s: %v", safeURI, err)); err != nil {
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{RequeueAfter: pollInterval}, nil
 	}
 	clients.ReleaseConnection(uri)
 
-	log.Info("libvirt connection successful", "uri", uri)
-	if err := r.updateReadyCondition(ctx, req.NamespacedName, corev1.ConditionTrue, "Connected", fmt.Sprintf("Successfully connected to %s", uri)); err != nil {
+	log.Info("libvirt connection successful", "uri", safeURI)
+	if err := r.updateReadyCondition(ctx, req.NamespacedName, corev1.ConditionTrue, "Connected", fmt.Sprintf("Successfully connected to %s", safeURI)); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -173,4 +174,17 @@ func (r *reconciler) setCondition(pc *v1beta1.ProviderConfig, status corev1.Cond
 		Message:            message,
 	})
 	return true
+}
+
+// redactURI strips userinfo (username/password) from a libvirt URI so it can
+// be logged and written to status conditions without leaking credentials.
+func redactURI(uri string) string {
+	u, err := url.Parse(uri)
+	if err != nil {
+		return "[unparseable-uri]"
+	}
+	if u.User != nil {
+		u.User = url.User("redacted")
+	}
+	return u.String()
 }

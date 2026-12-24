@@ -1,5 +1,5 @@
 # Standardized Security Template for Crossplane Providers
-# Version: 2026-10-21 - Updated for Go 1.27.4 (aligned with ci/release templates)
+# Version: 2026-12-25 - Updated for Go 1.27.5 (aligned with ci/release templates)
 #
 # This template provides:
 # - AUTOMATED security scanning on pushes/PRs (with no-op detection)
@@ -236,7 +236,7 @@ jobs:
 #    - Clear notifications when enabled
 #
 # 5. STANDARDIZED VERSION
-#    - Go 1.27.4
+#    - Go 1.27.5
 #    - Actions: checkout@v7, setup-go@v7, codeql-action@v4
 #    - Runners: ubuntu-24.04
 #
