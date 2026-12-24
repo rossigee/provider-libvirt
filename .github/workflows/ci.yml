@@ -1,5 +1,5 @@
 # Standardized CI/CD Template for Crossplane Providers
-# Version: 2026-10-21 - Updated for Go 1.27.4 + golangci-lint v2.15.0 + full security scanning
+# Version: 2026-12-25 - Updated for Go 1.27.5 + golangci-lint v2.15.0 + full security scanning
 #
 # This template implements CI builds and validates ONLY
 # - CI: Build validation only (no publishing to avoid tag conflicts)

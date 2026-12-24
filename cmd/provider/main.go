@@ -47,6 +47,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 	"sigs.k8s.io/controller-runtime/pkg/metrics"
 	metricserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
+	ctrlwebhook "sigs.k8s.io/controller-runtime/pkg/webhook"
 )
 
 func main() {
@@ -96,6 +97,9 @@ func main() {
 		Metrics: metricserver.Options{
 			BindAddress: *metricsBindAddress,
 		},
+		WebhookServer: &ctrlwebhook.DefaultServer{Options: ctrlwebhook.Options{
+			CertDir: os.Getenv("WEBHOOK_TLS_CERT_DIR"),
+		}},
 	})
 	kingpin.FatalIfError(err, "Cannot create controller manager")
 

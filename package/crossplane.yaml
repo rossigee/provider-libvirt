@@ -34,7 +34,6 @@ metadata:
       For filing bugs, suggesting improvements, or requesting new features, please
       open an [issue](https://github.com/rossigee/provider-libvirt/issues).
 spec:
-  controller:
-    image: ghcr.io/rossigee/provider-libvirt:v0.13.2
+  controller: {}
   crossplane:
     version: ">=v2.5.0"
