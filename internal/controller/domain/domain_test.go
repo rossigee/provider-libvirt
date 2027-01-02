@@ -17,16 +17,17 @@ type domainModifier func(*v1beta1.Domain)
 
 // mockDomainClient implements DomainClient for testing
 type mockDomainClient struct {
-	lookupByNameFn func(name string) error
-	defineXMLFn    func(xml string) error
-	getXMLDescFn   func(d interface{}) (string, error)
-	createFn       func(d interface{}) error
-	setAutostartFn func(d interface{}, as int) error
-	shutdownFn     func(d interface{}) error
-	destroyFn      func(d interface{}) error
-	undefineFn     func(d interface{}) error
-	closeFn        func() error
-	closeCalled    bool
+	lookupByNameFn      func(name string) error
+	defineXMLFn         func(xml string) error
+	getXMLDescFn        func(d interface{}) (string, error)
+	createFn            func(d interface{}) error
+	setAutostartFn      func(d interface{}, as int) error
+	shutdownFn          func(d interface{}) error
+	destroyFn           func(d interface{}) error
+	undefineFn          func(d interface{}) error
+	managedSaveRemoveFn func(d interface{}) error
+	closeFn             func() error
+	closeCalled         bool
 }
 
 func (m *mockDomainClient) DomainLookupByName(name string) (*libvirt.Domain, error) {
@@ -87,6 +88,13 @@ func (m *mockDomainClient) DomainDestroy(d *libvirt.Domain) error {
 func (m *mockDomainClient) DomainUndefine(d *libvirt.Domain) error {
 	if m.undefineFn != nil {
 		return errors.Wrap(m.undefineFn(d), "cannot undefine domain")
+	}
+	return nil
+}
+
+func (m *mockDomainClient) DomainManagedSaveRemove(d *libvirt.Domain) error {
+	if m.managedSaveRemoveFn != nil {
+		return m.managedSaveRemoveFn(d)
 	}
 	return nil
 }

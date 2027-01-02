@@ -12,13 +12,14 @@ type MockLibvirtClient struct {
 	mu sync.RWMutex
 
 	// Domain operations
-	DomainLookupByNameFn func(name string) (*MockDomain, error)
-	DomainDefineXMLFn    func(xml string) (*MockDomain, error)
-	DomainCreateFn       func(domain *MockDomain) error
-	DomainDestroyFn      func(domain *MockDomain) error
-	DomainShutdownFn     func(domain *MockDomain) error
-	DomainUndefineFn     func(domain *MockDomain) error
-	DomainSetAutostartFn func(domain *MockDomain, autostart int) error
+	DomainLookupByNameFn      func(name string) (*MockDomain, error)
+	DomainDefineXMLFn         func(xml string) (*MockDomain, error)
+	DomainCreateFn            func(domain *MockDomain) error
+	DomainDestroyFn           func(domain *MockDomain) error
+	DomainShutdownFn          func(domain *MockDomain) error
+	DomainUndefineFn          func(domain *MockDomain) error
+	DomainManagedSaveRemoveFn func(domain *MockDomain) error
+	DomainSetAutostartFn      func(domain *MockDomain, autostart int) error
 
 	// Network operations
 	NetworkLookupByNameFn func(name string) (*MockNetwork, error)
@@ -368,6 +369,13 @@ func (c *MockLibvirtClient) DomainShutdown(domain *libvirt.Domain) error {
 func (c *MockLibvirtClient) DomainUndefine(domain *libvirt.Domain) error {
 	if c.DomainUndefineFn != nil {
 		return c.DomainUndefineFn((*MockDomain)(nil))
+	}
+	return nil
+}
+
+func (c *MockLibvirtClient) DomainManagedSaveRemove(domain *libvirt.Domain) error {
+	if c.DomainManagedSaveRemoveFn != nil {
+		return c.DomainManagedSaveRemoveFn((*MockDomain)(nil))
 	}
 	return nil
 }
