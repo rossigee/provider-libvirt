@@ -88,6 +88,7 @@ type DomainClient interface {
 	DomainShutdown(d *libvirt.Domain) error
 	DomainDestroy(d *libvirt.Domain) error
 	DomainUndefine(d *libvirt.Domain) error
+	DomainManagedSaveRemove(d *libvirt.Domain) error
 	Close() error
 }
 
@@ -95,6 +96,34 @@ type external struct {
 	client DomainClient
 	kube   client.Client // Kubernetes client for resolving references
 	logger logging.Logger
+}
+
+// isManagedSaveUndefineError reports whether err is libvirt's refusal to
+// undefine a domain that still has a managed save image (a guest suspended
+// with virsh save). libvirt raises VIR_ERR_OPERATION_INVALID with
+// "Refusing to undefine while domain managed save image exists"; until the
+// save image is dropped the undefine can never succeed, so a VM deletion
+// would otherwise block forever.
+func isManagedSaveUndefineError(err error) bool {
+	if err == nil || !errors.Is(err, libvirt.ERR_OPERATION_INVALID) {
+		return false
+	}
+	return strings.Contains(err.Error(), "managed save image")
+}
+
+// undefineDomain undefines the domain. When libvirt refuses because the
+// domain still has a managed save image, the save image is removed and the
+// undefine retried once.
+func (c *external) undefineDomain(domain *libvirt.Domain, name string) error {
+	err := c.client.DomainUndefine(domain)
+	if err == nil || !isManagedSaveUndefineError(err) {
+		return err
+	}
+	c.logger.Info("Undefine refused by managed save image; removing it and retrying", "domain", name)
+	if err := c.client.DomainManagedSaveRemove(domain); err != nil {
+		return errors.Wrap(err, "cannot remove managed save image")
+	}
+	return c.client.DomainUndefine(domain)
 }
 
 func (c *external) Observe(ctx context.Context, mg resource.Managed) (managed.ExternalObservation, error) {
@@ -446,7 +475,7 @@ func (c *external) Update(ctx context.Context, mg resource.Managed) (managed.Ext
 		}
 
 		// Undefine the domain
-		if err := c.client.DomainUndefine(domain); err != nil {
+		if err := c.undefineDomain(domain, cr.Name); err != nil {
 			return managed.ExternalUpdate{}, errors.Wrap(err, "cannot undefine domain for disk fix")
 		}
 
@@ -502,7 +531,7 @@ func (c *external) Update(ctx context.Context, mg resource.Managed) (managed.Ext
 		}
 
 		// Undefine the domain
-		if err := c.client.DomainUndefine(domain); err != nil {
+		if err := c.undefineDomain(domain, cr.Name); err != nil {
 			return managed.ExternalUpdate{}, errors.Wrap(err, "cannot undefine domain for CPU update")
 		}
 
@@ -599,7 +628,7 @@ func (c *external) Delete(ctx context.Context, mg resource.Managed) (managed.Ext
 
 	// Undefine domain - this releases all references to volumes and other resources
 	c.logger.Info("Undefining domain", "name", cr.Spec.ForProvider.Name)
-	if err := c.client.DomainUndefine(domain); err != nil {
+	if err := c.undefineDomain(domain, cr.Spec.ForProvider.Name); err != nil {
 		return managed.ExternalDelete{}, errors.Wrap(err, "cannot undefine domain")
 	}
 

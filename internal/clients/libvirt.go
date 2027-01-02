@@ -721,6 +721,11 @@ func (c *LibvirtClient) DomainUndefine(domain *libvirt.Domain) error {
 	return domain.Undefine()
 }
 
+// DomainManagedSaveRemove removes a domain's managed save image, if any
+func (c *LibvirtClient) DomainManagedSaveRemove(domain *libvirt.Domain) error {
+	return domain.ManagedSaveRemove(0)
+}
+
 // DomainSetAutostart sets domain autostart behavior
 func (c *LibvirtClient) DomainSetAutostart(domain *libvirt.Domain, autostart int) error {
 	return domain.SetAutostart(autostart != 0)
